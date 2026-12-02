@@ -1,7 +1,7 @@
 import { Ticket, Wallet, Vote } from 'lucide-react'
 
 const steps = [
-  { icon: Ticket, title: 'Beli Tiket Event', desc: 'Pilih hari event, bayar online. Setiap 1 hari = 1 hak suara untuk event tersebut.' },
+  { icon: Ticket, title: 'Beli Tiket Event', desc: 'Pilih hari event, bayar online. Setiap 1 hari = 1 suara Tim Terbaik + 1 suara Peserta Terbaik.' },
   { icon: Wallet, title: 'Atau Top-up Kuota', desc: 'Beli paket kuota untuk mendapat suara global yang bisa dipakai di event mana pun.' },
   { icon: Vote, title: 'Vote Peserta Favorit', desc: 'Salurkan suara ke peserta/tim terbaik dan pantau perolehan di leaderboard.' },
 ]

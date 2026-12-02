@@ -12,7 +12,7 @@ type AuthContextValue = {
   loading: boolean
   configured: boolean
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (payload: RegisterPayload) => Promise<void>
+  signUp: (payload: RegisterPayload) => Promise<{ hasSession: boolean }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }
@@ -70,6 +70,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [loadProfile])
 
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      await apiSignIn(email, password)
+      const { data } = await supabase.auth.getSession()
+      setSession(data.session)
+      if (data.session?.user) await loadProfile(data.session.user.id)
+    },
+    [loadProfile],
+  )
+
+  const signUp = useCallback(
+    async (payload: RegisterPayload) => {
+      await apiSignUp(payload)
+      const { data } = await supabase.auth.getSession()
+      setSession(data.session)
+      if (data.session?.user) await loadProfile(data.session.user.id)
+      return { hasSession: Boolean(data.session) }
+    },
+    [loadProfile],
+  )
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -77,12 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       configured: isSupabaseConfigured,
-      signIn: apiSignIn,
-      signUp: apiSignUp,
+      signIn,
+      signUp,
       signOut: apiSignOut,
       refreshProfile,
     }),
-    [session, user, profile, loading, refreshProfile],
+    [session, user, profile, loading, signIn, signUp, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

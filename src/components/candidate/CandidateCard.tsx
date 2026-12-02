@@ -1,9 +1,35 @@
 import { Crown, TrendingUp, Vote } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import type { Candidate } from '../../types'
 import { CATEGORY_LABEL } from '../../types'
+import VoteModal from '../voting/VoteModal'
 
-export default function CandidateCard({ candidate, rank, showCategory }: { candidate: Candidate; rank?: number; showCategory?: boolean }) {
+export default function CandidateCard({
+  candidate,
+  rank,
+  showCategory,
+  onVoted,
+}: {
+  candidate: Candidate
+  rank?: number
+  showCategory?: boolean
+  onVoted?: () => void
+}) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [open, setOpen] = useState(false)
+
+  function onVoteClick() {
+    if (!user) {
+      navigate('/login', { state: { from: location } })
+      return
+    }
+    setOpen(true)
+  }
+
   return (
     <div className="group overflow-hidden rounded-2xl border border-primary-100 bg-white shadow-card transition hover:-translate-y-1">
       <div className="relative aspect-square overflow-hidden">
@@ -25,10 +51,12 @@ export default function CandidateCard({ candidate, rank, showCategory }: { candi
         <div className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-slate-500">
           <TrendingUp size={15} className="text-orange-500" /> {candidate.votes.toLocaleString('id-ID')}
         </div>
-        <Link to="/login" className="btn-primary mt-3 w-full !px-4 !py-2 text-sm">
+        <button type="button" onClick={onVoteClick} className="btn-primary mt-3 w-full !px-4 !py-2 text-sm">
           <Vote size={15} /> Vote
-        </Link>
+        </button>
       </div>
+
+      {open && <VoteModal candidate={candidate} onClose={() => setOpen(false)} onVoted={onVoted} />}
     </div>
   )
 }

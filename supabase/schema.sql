@@ -85,9 +85,10 @@ create table if not exists public.wallets (
 create table if not exists public.event_wallets (
   user_id uuid not null references public.profiles (id) on delete cascade,
   event_id uuid not null references public.events (id) on delete cascade,
+  category text not null check (category in ('tim', 'peserta')),
   balance int not null default 0 check (balance >= 0),
   updated_at timestamptz not null default now(),
-  primary key (user_id, event_id)
+  primary key (user_id, event_id, category)
 );
 
 create table if not exists public.votes (
@@ -276,9 +277,11 @@ begin
 
   if v_order.kind = 'ticket' then
     v_days := coalesce(array_length(v_order.event_day_ids, 1), 0);
-    insert into public.event_wallets (user_id, event_id, balance)
-    values (v_order.user_id, v_order.event_id, v_days)
-    on conflict (user_id, event_id)
+    insert into public.event_wallets (user_id, event_id, category, balance)
+    values
+      (v_order.user_id, v_order.event_id, 'tim', v_days),
+      (v_order.user_id, v_order.event_id, 'peserta', v_days)
+    on conflict (user_id, event_id, category)
     do update set balance = public.event_wallets.balance + excluded.balance, updated_at = now();
   else
     select quota_amount into v_quota from public.quota_products where id = v_order.quota_product_id;
@@ -323,6 +326,7 @@ set search_path = public
 as $$
 declare
   v_event_id uuid;
+  v_category text;
   v_is_peserta boolean;
   v_event_bal int := 0;
   v_global_bal int := 0;
@@ -336,7 +340,7 @@ begin
     raise exception 'jumlah vote tidak valid';
   end if;
 
-  select event_id into v_event_id
+  select event_id, category into v_event_id, v_category
   from public.candidates
   where id = p_candidate_id and is_active;
 
@@ -357,13 +361,13 @@ begin
   from public.wallets where user_id = auth.uid() for update;
 
   if not v_is_peserta then
-    insert into public.event_wallets (user_id, event_id, balance)
-    values (auth.uid(), v_event_id, 0)
-    on conflict (user_id, event_id) do nothing;
+    insert into public.event_wallets (user_id, event_id, category, balance)
+    values (auth.uid(), v_event_id, v_category, 0)
+    on conflict (user_id, event_id, category) do nothing;
 
     select balance into v_event_bal
     from public.event_wallets
-    where user_id = auth.uid() and event_id = v_event_id
+    where user_id = auth.uid() and event_id = v_event_id and category = v_category
     for update;
   end if;
 
@@ -373,7 +377,7 @@ begin
     v_use := least(v_event_bal, v_remaining);
     update public.event_wallets
     set balance = balance - v_use, updated_at = now()
-    where user_id = auth.uid() and event_id = v_event_id;
+    where user_id = auth.uid() and event_id = v_event_id and category = v_category;
     v_remaining := v_remaining - v_use;
   end if;
 
@@ -503,3 +507,115 @@ create policy votes_select on public.votes
 drop policy if exists votes_admin on public.votes;
 create policy votes_admin on public.votes
   for all using (public.is_admin()) with check (public.is_admin());
+
+-- =========================================================
+-- GRANTS
+-- RLS mengatur baris, GRANT mengatur akses tabel.
+-- Tanpa grant, anon/authenticated akan kena "permission denied".
+-- =========================================================
+
+grant usage on schema public to anon, authenticated;
+
+-- Baca publik (landing, event, kandidat, paket kuota)
+grant select on public.events, public.event_days, public.candidates, public.quota_products to anon, authenticated;
+
+-- User login: baca data milik sendiri
+grant select on public.profiles to authenticated;
+grant select on public.orders to authenticated;
+grant select on public.wallets to authenticated;
+grant select on public.event_wallets to authenticated;
+grant select on public.votes to authenticated;
+
+-- User login: insert order (RLS membatasi hanya order milik sendiri & status pending)
+grant insert on public.orders to authenticated;
+
+-- Admin (RLS membatasi hanya role admin) untuk kelola data
+grant insert, update, delete on public.events to authenticated;
+grant insert, update, delete on public.event_days to authenticated;
+grant insert, update, delete on public.candidates to authenticated;
+grant insert, update, delete on public.quota_products to authenticated;
+grant update on public.profiles to authenticated;
+grant insert, update, delete on public.orders to authenticated;
+grant insert, update, delete on public.wallets to authenticated;
+grant insert, update, delete on public.event_wallets to authenticated;
+grant insert, update, delete on public.votes to authenticated;
+
+-- =========================================================
+-- PEMBAYARAN DUMMY (Tunai/QRIS) + AUTO-LUNAS
+-- =========================================================
+
+alter table public.orders add column if not exists payment_method text;
+alter table public.orders add column if not exists paid_at timestamptz;
+
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check
+  check (payment_method is null or payment_method in ('tunai', 'qris'));
+
+create or replace function public.pay_order_simulated(p_order_id uuid, p_method text default 'tunai')
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders;
+  v_quota int;
+  v_days int;
+  v_method text;
+begin
+  if auth.uid() is null then
+    raise exception 'harus login';
+  end if;
+
+  v_method := lower(coalesce(p_method, 'tunai'));
+  if v_method not in ('tunai', 'qris') then
+    raise exception 'metode pembayaran tidak valid';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and user_id = auth.uid()
+  for update;
+
+  if v_order.id is null then
+    raise exception 'order tidak ditemukan';
+  end if;
+  if v_order.status = 'paid' then
+    return;
+  end if;
+  if v_order.status <> 'pending' then
+    raise exception 'order tidak bisa dibayar';
+  end if;
+
+  if v_order.kind = 'ticket' then
+    v_days := coalesce(array_length(v_order.event_day_ids, 1), 0);
+    insert into public.event_wallets (user_id, event_id, category, balance)
+    values
+      (v_order.user_id, v_order.event_id, 'tim', v_days),
+      (v_order.user_id, v_order.event_id, 'peserta', v_days)
+    on conflict (user_id, event_id, category)
+    do update set balance = public.event_wallets.balance + excluded.balance, updated_at = now();
+  else
+    select quota_amount into v_quota
+    from public.quota_products
+    where id = v_order.quota_product_id;
+    if v_quota is null then
+      raise exception 'paket kuota tidak ditemukan';
+    end if;
+    insert into public.wallets (user_id, balance)
+    values (v_order.user_id, v_quota * v_order.quantity)
+    on conflict (user_id)
+    do update set balance = public.wallets.balance + excluded.balance, updated_at = now();
+  end if;
+
+  update public.orders
+  set status = 'paid', paid_at = now(), payment_method = v_method
+  where id = p_order_id;
+end;
+$$;
+
+grant execute on function public.pay_order_simulated(uuid, text) to authenticated;
+
+-- Reload PostgREST schema cache
+notify pgrst, 'reload schema';
+

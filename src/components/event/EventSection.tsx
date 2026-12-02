@@ -11,7 +11,7 @@ function matches(candidate: Candidate, query: string) {
   return candidate.name.toLowerCase().includes(q) || (candidate.team ?? '').toLowerCase().includes(q)
 }
 
-export default function EventSection({ event, candidates, query = '' }: { event: EventItem; candidates: Candidate[]; query?: string }) {
+export default function EventSection({ event, candidates, query = '', onVoted }: { event: EventItem; candidates: Candidate[]; query?: string; onVoted?: () => void }) {
   const [category, setCategory] = useState<EventCategory>('tim')
   const searching = query.trim().length > 0
 
@@ -44,7 +44,7 @@ export default function EventSection({ event, candidates, query = '' }: { event:
             <span className="text-sm font-semibold text-primary-800">Hasil pencarian</span>
             <span className="text-sm text-slate-500">{filtered.length} kandidat</span>
           </div>
-          <CandidateGrid candidates={filtered} showCategory />
+          <CandidateGrid candidates={filtered} showCategory onVoted={onVoted} />
         </>
       ) : (
         <>
@@ -52,7 +52,7 @@ export default function EventSection({ event, candidates, query = '' }: { event:
             <CategoryTabs active={category} onChange={setCategory} />
             <span className="text-sm text-slate-500">{filtered.length} kandidat</span>
           </div>
-          <CandidateGrid candidates={filtered} />
+          <CandidateGrid candidates={filtered} onVoted={onVoted} />
         </>
       )}
     </section>

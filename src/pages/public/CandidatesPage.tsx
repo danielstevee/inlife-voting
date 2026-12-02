@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import EventSection from '../../components/event/EventSection'
 import PageShell from '../../components/layout/PageShell'
 import SearchInput from '../../components/ui/SearchInput'
-import { candidates, events } from '../../lib/mock'
+import { useContent } from '../../hooks/useContent'
 
 function matches(name: string, team: string | undefined, query: string) {
   const q = query.trim().toLowerCase()
@@ -13,16 +13,17 @@ function matches(name: string, team: string | undefined, query: string) {
 export default function CandidatesPage() {
   const [filter, setFilter] = useState<string>('all')
   const [query, setQuery] = useState('')
+  const { events, candidates, loading, usingMock, reload } = useContent()
 
   const shownEvents = useMemo(() => {
     return events
       .filter((e) => filter === 'all' || e.id === filter)
       .filter((e) => candidates.some((c) => c.eventId === e.id && matches(c.name, c.team, query)))
-  }, [filter, query])
+  }, [events, candidates, filter, query])
 
   const totalMatches = useMemo(
     () => candidates.filter((c) => matches(c.name, c.team, query) && (filter === 'all' || c.eventId === filter)).length,
-    [filter, query],
+    [candidates, filter, query],
   )
 
   return (
@@ -36,6 +37,7 @@ export default function CandidatesPage() {
           <SearchInput value={query} onChange={setQuery} placeholder="Cari nama kandidat, tim, atau peserta..." />
         </div>
         {query.trim() && <span className="mt-2 block text-sm text-slate-500">{totalMatches} hasil untuk "{query.trim()}"</span>}
+        {usingMock && <p className="mt-2 text-xs text-orange-600">Menampilkan data contoh (Supabase tidak tersedia).</p>}
       </div>
 
       <div className="mb-8 flex flex-wrap gap-2">
@@ -56,10 +58,14 @@ export default function CandidatesPage() {
         ))}
       </div>
 
-      {shownEvents.length > 0 ? (
+      {loading ? (
+        <div className="space-y-6">
+          {[0, 1].map((i) => <div key={i} className="h-56 animate-pulse rounded-3xl bg-primary-50" />)}
+        </div>
+      ) : shownEvents.length > 0 ? (
         <div className="space-y-14">
           {shownEvents.map((event) => (
-            <EventSection key={event.id} event={event} candidates={candidates} query={query} />
+            <EventSection key={event.id} event={event} candidates={candidates} query={query} onVoted={reload} />
           ))}
         </div>
       ) : (

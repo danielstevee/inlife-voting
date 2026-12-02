@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageShell from '../../components/layout/PageShell'
 import SearchInput from '../../components/ui/SearchInput'
-import { events } from '../../lib/mock'
+import { useContent } from '../../hooks/useContent'
 
 export default function EventListPage() {
   const [query, setQuery] = useState('')
+  const { events, loading, usingMock } = useContent()
   const q = query.trim().toLowerCase()
   const shown = events.filter((e) => !q || e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q) || e.description.toLowerCase().includes(q))
 
@@ -20,9 +21,14 @@ export default function EventListPage() {
         <div className="mt-3">
           <SearchInput value={query} onChange={setQuery} placeholder="Cari event (nama atau lokasi)..." />
         </div>
+        {usingMock && <p className="mt-2 text-xs text-orange-600">Menampilkan data contoh (Supabase tidak tersedia).</p>}
       </div>
 
-      {shown.length > 0 ? (
+      {loading ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {[0, 1].map((i) => <div key={i} className="h-72 animate-pulse rounded-3xl bg-primary-50" />)}
+        </div>
+      ) : shown.length > 0 ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {shown.map((e) => (
             <article key={e.id} className="flex flex-col overflow-hidden rounded-3xl border border-primary-100 bg-white shadow-card">

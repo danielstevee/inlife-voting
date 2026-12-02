@@ -34,6 +34,7 @@ export async function signUp({ email, password, fullName, role }: RegisterPayloa
     password,
     options: {
       data: { full_name: fullName, role },
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
     },
   })
   if (error) throw new Error(error.message)
@@ -42,6 +43,12 @@ export async function signUp({ email, password, fullName, role }: RegisterPayloa
 export async function signOut() {
   if (!isSupabaseConfigured) return
   await supabase.auth.signOut()
+}
+
+export async function resendConfirmation(email: string) {
+  assertConfigured()
+  const { error } = await supabase.auth.resend({ type: 'signup', email })
+  if (error) throw new Error(error.message)
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {

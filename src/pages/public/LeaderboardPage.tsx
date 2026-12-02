@@ -1,13 +1,13 @@
 import { Crown, Medal } from 'lucide-react'
 import PageShell from '../../components/layout/PageShell'
-import { candidates, events } from '../../lib/mock'
+import { useContent } from '../../hooks/useContent'
 import type { Candidate, EventCategory, EventItem } from '../../types'
 import { CATEGORY_LABEL } from '../../types'
 
 const medal = ['text-orange-500', 'text-slate-400', 'text-amber-700']
 
-function Ranking({ event, category }: { event: EventItem; category: EventCategory }) {
-  const list = candidates.filter((c) => c.eventId === event.id && c.category === category).sort((a, b) => b.votes - a.votes) as Candidate[]
+function Ranking({ event, category, candidates }: { event: EventItem; category: EventCategory; candidates: Candidate[] }) {
+  const list = candidates.filter((c) => c.eventId === event.id && c.category === category).sort((a, b) => b.votes - a.votes)
   const max = list[0]?.votes || 1
   return (
     <div className="rounded-2xl border border-primary-100 bg-white p-4">
@@ -28,28 +28,34 @@ function Ranking({ event, category }: { event: EventItem; category: EventCategor
             <span className="text-sm font-extrabold text-primary-800">{c.votes.toLocaleString('id-ID')}</span>
           </div>
         ))}
+        {list.length === 0 && <p className="text-sm text-slate-400">Belum ada kandidat.</p>}
       </div>
     </div>
   )
 }
 
 export default function LeaderboardPage() {
+  const { events, candidates, loading } = useContent()
   return (
     <PageShell title="Leaderboard" desc="Perolehan suara per event dan per kategori. Diperbarui setiap kali ada vote masuk.">
-      <div className="space-y-10">
-        {events.map((event) => (
-          <section key={event.id}>
-            <div className="mb-4 flex items-center gap-3 border-b-2 border-primary-100 pb-3">
-              <img src={event.image} alt={event.title} className="h-10 w-10 rounded-xl object-cover" />
-              <h2 className="text-lg font-extrabold text-primary-900 sm:text-xl">{event.title}</h2>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Ranking event={event} category="tim" />
-              <Ranking event={event} category="peserta" />
-            </div>
-          </section>
-        ))}
-      </div>
+      {loading ? (
+        <div className="h-56 animate-pulse rounded-3xl bg-primary-50" />
+      ) : (
+        <div className="space-y-10">
+          {events.map((event) => (
+            <section key={event.id}>
+              <div className="mb-4 flex items-center gap-3 border-b-2 border-primary-100 pb-3">
+                <img src={event.image} alt={event.title} className="h-10 w-10 rounded-xl object-cover" />
+                <h2 className="text-lg font-extrabold text-primary-900 sm:text-xl">{event.title}</h2>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Ranking event={event} category="tim" candidates={candidates} />
+                <Ranking event={event} category="peserta" candidates={candidates} />
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
     </PageShell>
   )
 }

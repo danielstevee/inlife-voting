@@ -28,16 +28,3 @@ npm run dev
 ## Struktur Kandidat
 
 Kandidat dikelompokkan per **event** (pembatas), dan tiap event punya 2 kategori tetap: **Tim Terbaik** dan **Peserta Terbaik**.
-
-## Status
-
-- [x] Fase 0 — Fondasi (Vite, React, Tailwind, Router, token warna)
-- [x] Fase 1 — Layout + Landing (Navbar, Footer, Hero, HowItWorks, FeaturedCandidates, CTA)
-- [x] Restruktur kandidat — per event + 2 kategori (Tim/Peserta), halaman detail event
-- [x] Fase 2 — Database + Auth (schema, RLS, RPC order/vote, register/login, dashboard)
-- [ ] Fase 3 — Event + Tiket
-- [ ] Fase 4 — Paket Kuota
-- [ ] Fase 5 — Voting
-- [ ] Fase 6 — Leaderboard + Dashboard
-- [ ] Fase 7 — Admin Panel
-- [ ] Fase 8 — Polish + Deploy

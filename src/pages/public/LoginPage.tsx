@@ -1,28 +1,53 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PageShell from '../../components/layout/PageShell'
 import { useAuth } from '../../context/AuthContext'
+import { resendConfirmation } from '../../lib/api/auth'
 
 export default function LoginPage() {
   const { signIn, configured } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const navState = location.state as { from?: { pathname?: string }; intent?: string } | null
+  const redirectTo = navState?.from?.pathname ?? '/'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [needsConfirm, setNeedsConfirm] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setInfo(null)
+    setNeedsConfirm(false)
     setSubmitting(true)
     try {
       await signIn(email, password)
-      navigate('/')
+      navigate(redirectTo, { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal masuk')
+      const msg = err instanceof Error ? err.message : 'Gagal masuk'
+      setError(msg)
+      setNeedsConfirm(/email not confirmed/i.test(msg))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function onResend() {
+    setError(null)
+    setInfo(null)
+    setResending(true)
+    try {
+      await resendConfirmation(email)
+      setInfo('Email verifikasi sudah dikirim ulang. Cek inbox/spam lalu login lagi.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengirim ulang email')
+    } finally {
+      setResending(false)
     }
   }
 
@@ -43,10 +68,19 @@ export default function LoginPage() {
           <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full rounded-xl border border-primary-100 bg-slate-50 px-4 py-3 outline-none focus:border-primary-400" />
         </div>
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        {needsConfirm && (
+          <div className="rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-700">
+            <p>Email kamu belum diverifikasi.</p>
+            <button type="button" onClick={onResend} disabled={resending} className="mt-1 font-semibold underline disabled:opacity-60">
+              {resending ? 'Mengirim...' : 'Kirim ulang email verifikasi'}
+            </button>
+          </div>
+        )}
+        {info && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{info}</p>}
         <button className="btn-primary w-full disabled:opacity-60" disabled={submitting}>
           {submitting ? 'Memproses...' : 'Masuk'}
         </button>
-        <p className="text-center text-sm text-slate-500">Belum punya akun? <Link to="/register" className="font-semibold text-primary-700">Daftar</Link></p>
+        <p className="text-center text-sm text-slate-500">Belum punya akun? <Link to="/register" state={{ intent: navState?.intent, from: navState?.from }} className="font-semibold text-primary-700">Daftar</Link></p>
       </form>
     </PageShell>
   )

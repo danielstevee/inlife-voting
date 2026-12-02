@@ -68,10 +68,13 @@ export default function DashboardPage() {
                   <p className="rounded-xl bg-primary-50 px-4 py-3 text-sm text-slate-500">Belum ada saldo suara khusus event.</p>
                 ) : (
                   balances.events.map((e) => (
-                    <div key={e.event_id} className="flex items-center justify-between rounded-2xl border border-primary-100 px-5 py-3">
+                    <div key={`${e.event_id}-${e.category}`} className="flex items-center justify-between rounded-2xl border border-primary-100 px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Ticket size={18} className="text-orange-500" />
-                        <span className="text-sm font-semibold text-primary-900">{e.event_title}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-primary-900">{e.event_title}</p>
+                          <p className="text-xs text-slate-500">{e.category === 'tim' ? 'Tim Terbaik' : 'Peserta Terbaik'}</p>
+                        </div>
                       </div>
                       <span className="text-lg font-extrabold text-primary-800">{e.balance}</span>
                     </div>
@@ -85,6 +88,7 @@ export default function DashboardPage() {
         <aside className="h-fit space-y-3 rounded-3xl border border-primary-100 bg-white p-6 shadow-card">
           <h3 className="text-lg font-bold text-primary-900">Aksi Cepat</h3>
           <Link to="/event" className="btn-primary w-full text-sm"><Ticket size={16} /> Beli Tiket Event</Link>
+          <Link to="/pesanan" className="btn-outline w-full text-sm">Pesanan Saya</Link>
           <Link to="/kandidat" className="btn-outline w-full text-sm">Lihat Kandidat</Link>
           <button onClick={() => signOut()} className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-red-200 px-6 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50">
             <LogOut size={16} /> Keluar
