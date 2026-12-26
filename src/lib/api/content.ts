@@ -6,6 +6,7 @@ type EventDayRow = {
   label: string
   date: string
   price: number
+  stock: number | null
 }
 
 type EventRow = {
@@ -35,9 +36,21 @@ type QuotaProductRow = {
   price: number
   quota_amount: number
   is_active: boolean
+  stock: number | null
 }
 
-function mapEvent(row: EventRow): EventItem {
+function isSoldOut(stock: number | null | undefined): boolean {
+  return stock != null && stock <= 0
+}
+
+function mapEvent(row: EventRow, includeSoldOut: boolean): EventItem | null {
+  const allDays = [...(row.event_days ?? [])].sort((a, b) => a.id.localeCompare(b.id))
+  const days = allDays
+    .filter((d) => includeSoldOut || !isSoldOut(d.stock))
+    .map((d) => ({ id: d.id, label: d.label, date: d.date, price: d.price, stock: d.stock }))
+
+  if (!includeSoldOut && allDays.length > 0 && days.length === 0) return null
+
   return {
     id: row.id,
     slug: row.slug,
@@ -45,7 +58,7 @@ function mapEvent(row: EventRow): EventItem {
     location: row.location,
     image: row.image,
     description: row.description,
-    days: [...(row.event_days ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+    days,
   }
 }
 
@@ -65,14 +78,16 @@ function mapCandidate(row: CandidateRow): Candidate {
 export async function fetchEvents(includeInactive = false): Promise<EventItem[]> {
   let query = supabase
     .from('events')
-    .select('id, slug, title, location, image, description, event_days(id, label, date, price)')
+    .select('id, slug, title, location, image, description, event_days(id, label, date, price, stock)')
     .order('created_at', { ascending: true })
 
   if (!includeInactive) query = query.eq('is_active', true)
 
   const { data, error } = await query
   if (error) throw new Error(error.message)
-  return ((data ?? []) as unknown as EventRow[]).map(mapEvent)
+  return ((data ?? []) as unknown as EventRow[])
+    .map((row) => mapEvent(row, includeInactive))
+    .filter((event): event is EventItem => event !== null)
 }
 
 export async function fetchCandidates(includeInactive = false): Promise<Candidate[]> {
@@ -91,12 +106,21 @@ export async function fetchCandidates(includeInactive = false): Promise<Candidat
 export async function fetchQuotaProducts(includeInactive = false): Promise<QuotaProduct[]> {
   let query = supabase
     .from('quota_products')
-    .select('id, name, price, quota_amount, is_active')
+    .select('id, name, price, quota_amount, is_active, stock')
     .order('price', { ascending: true })
 
   if (!includeInactive) query = query.eq('is_active', true)
 
   const { data, error } = await query
   if (error) throw new Error(error.message)
-  return (data ?? []) as QuotaProductRow[]
+  return ((data ?? []) as unknown as QuotaProductRow[])
+    .filter((row) => includeInactive || !isSoldOut(row.stock))
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      quota_amount: row.quota_amount,
+      is_active: row.is_active,
+      ...(includeInactive ? { stock: row.stock } : {}),
+    }))
 }

@@ -232,6 +232,7 @@ function DayManager({ event, onChanged }: { event: AdminEvent; onChanged: () => 
  const [label, setLabel] = useState('')
  const [date, setDate] = useState('')
  const [price, setPrice] = useState('')
+ const [stock, setStock] = useState('50')
  const [adding, setAdding] = useState(false)
  const [error, setError] = useState<string | null>(null)
 
@@ -245,6 +246,11 @@ function DayManager({ event, onChanged }: { event: AdminEvent; onChanged: () => 
  setError('ID dan label hari wajib diisi.')
  return
  }
+ const stockValue = stock.trim() === '' ? null : Number(stock)
+ if (stockValue !== null && (!Number.isInteger(stockValue) || stockValue < 0)) {
+ setError('Stok harus bilangan bulat ≥ 0 atau kosongkan untuk tanpa batas.')
+ return
+ }
  setAdding(true)
  try {
  await createEventDay({
@@ -253,10 +259,12 @@ function DayManager({ event, onChanged }: { event: AdminEvent; onChanged: () => 
  label: label.trim(),
  date: date.trim(),
  price: Number(price) || 0,
+ stock: stockValue,
  })
  setLabel('')
  setDate('')
  setPrice('')
+ setStock('50')
  await onChanged()
  } catch (err) {
  setError(err instanceof Error ? err.message : 'Gagal menambah hari')
@@ -279,11 +287,12 @@ function DayManager({ event, onChanged }: { event: AdminEvent; onChanged: () => 
  </div>
  )}
 
- <div className="grid gap-2 rounded-2xl border border-dashed border-primary-200 bg-primary-50/50 p-3 sm:grid-cols-[90px_1fr_130px_120px_auto]">
+ <div className="grid gap-2 rounded-2xl border border-dashed border-primary-200 bg-primary-50/50 p-3 sm:grid-cols-[90px_1fr_130px_110px_90px_auto]">
  <input value={newId} onChange={(e) => setNewId(e.target.value)} placeholder="ID" className={inputClass} />
  <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (Hari 1 - ...)" className={inputClass} />
  <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Tanggal (1 Nov 2026)" className={inputClass} />
  <input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Harga" className={inputClass} />
+ <input type="number" min={0} value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stok" className={inputClass} />
  <button onClick={onAdd} disabled={adding} className="btn-primary !px-4 !py-2 text-xs disabled:opacity-60">
  <Plus size={14} /> Tambah
  </button>
@@ -306,14 +315,24 @@ function DayRow({
  const [label, setLabel] = useState(day.label)
  const [date, setDate] = useState(day.date)
  const [price, setPrice] = useState(String(day.price))
+ const [stock, setStock] = useState(day.stock == null ? '' : String(day.stock))
  const [busy, setBusy] = useState(false)
- const dirty = label !== day.label || date !== day.date || price !== String(day.price)
+ const dirty =
+ label !== day.label ||
+ date !== day.date ||
+ price !== String(day.price) ||
+ stock !== (day.stock == null ? '' : String(day.stock))
 
  async function onSave() {
+ const stockValue = stock.trim() === '' ? null : Number(stock)
+ if (stockValue !== null && (!Number.isInteger(stockValue) || stockValue < 0)) {
+ onError('Stok harus bilangan bulat ≥ 0 atau kosongkan untuk tanpa batas.')
+ return
+ }
  setBusy(true)
  onError(null)
  try {
- await updateEventDay(day.id, { label, date, price: Number(price) || 0 })
+ await updateEventDay(day.id, { label, date, price: Number(price) || 0, stock: stockValue })
  await onChanged()
  } catch (err) {
  onError(err instanceof Error ? err.message : 'Gagal menyimpan hari')
@@ -337,13 +356,22 @@ function DayRow({
  }
 
  return (
- <div className="grid items-center gap-2 sm:grid-cols-[90px_1fr_130px_120px_auto]">
+ <div className="grid items-center gap-2 sm:grid-cols-[90px_1fr_130px_110px_90px_auto]">
  <span className="rounded-lg bg-primary-50 px-2 py-1.5 text-xs font-semibold text-primary-700">{day.id}</span>
  <input value={label} onChange={(e) => setLabel(e.target.value)} className={inputClass} />
  <input value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
  <div className="flex items-center gap-1">
  <input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} className={inputClass} />
  </div>
+ <input
+ type="number"
+ min={0}
+ value={stock}
+ onChange={(e) => setStock(e.target.value)}
+ placeholder="Tanpa batas"
+ title="Sisa stok (kosongkan = tanpa batas)"
+ className={inputClass}
+ />
  <div className="flex items-center gap-1.5">
  <span className="hidden text-xs text-slate-400 sm:inline">{formatCurrency(Number(price) || 0)}</span>
  <button onClick={onSave} disabled={busy || !dirty} className="rounded-full bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800 disabled:opacity-40">

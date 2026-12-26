@@ -14,6 +14,12 @@ grant select on all tables in schema public to anon, authenticated;
 grant execute on all functions in schema public to anon, authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
+-- Tulis tabel untuk panel admin (RLS policy "admin manage" yang membatasi)
+grant insert, update, delete on public.events to authenticated;
+grant insert, update, delete on public.event_days to authenticated;
+grant insert, update, delete on public.candidates to authenticated;
+grant insert, update, delete on public.quota_products to authenticated;
+
 alter default privileges in schema public
   grant select on tables to anon, authenticated;
 

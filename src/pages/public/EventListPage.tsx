@@ -42,10 +42,13 @@ export default function EventListPage() {
                 <div className="mt-4 grid gap-2">
                   {e.days.map((d) => (
                     <div key={d.id} className="flex items-center justify-between rounded-xl bg-primary-50 px-4 py-2.5">
-                      <div>
-                        <p className="text-sm font-semibold text-primary-900">{d.label}</p>
-                        <p className="text-xs text-slate-500">{d.date}</p>
-                      </div>
+                       <div>
+                         <p className="text-sm font-semibold text-primary-900">{d.label}</p>
+                         <p className="text-xs text-slate-500">{d.date}</p>
+                         {d.stock != null && (
+                           <p className="text-[11px] font-semibold text-primary-600">Sisa {d.stock} tiket</p>
+                         )}
+                       </div>
                       <span className="text-sm font-bold text-orange-500">Rp{d.price.toLocaleString('id-ID')}</span>
                     </div>
                   ))}

@@ -125,6 +125,9 @@ export default function EventDetailPage() {
  <div>
  <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-900"><CalendarDays size={14} /> {d.label}</p>
  <p className="text-xs text-slate-500">{d.date}</p>
+ {d.stock != null && (
+ <p className="text-[11px] font-semibold text-primary-600">Sisa {d.stock} tiket</p>
+ )}
  </div>
  <div className="flex items-center gap-2">
  <span className="text-sm font-bold text-orange-500">{formatCurrency(d.price)}</span>

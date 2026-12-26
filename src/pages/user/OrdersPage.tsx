@@ -84,6 +84,7 @@ export default function OrdersPage() {
         <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
           {orders.map((o) => {
             const days = o.event_day_ids?.length ?? 0
+            const cancelled = o.status === 'rejected' && o.reject_reason === 'Dibatalkan oleh pembeli'
             return (
               <Link key={o.id} to={`/checkout/${o.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary-100 bg-white p-5 transition hover:border-primary-300">
                 <div className="flex items-center gap-4">
@@ -93,8 +94,8 @@ export default function OrdersPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-primary-900">{o.kind === 'ticket' ? orderEventTitle(o) : 'Paket Kuota'}</p>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyle[o.status]}`}>
-                        {o.status === 'pending' && o.payment_method ? 'Menunggu Verifikasi' : statusLabel[o.status]}
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cancelled ? 'bg-slate-100 text-slate-600' : statusStyle[o.status]}`}>
+                        {cancelled ? 'Dibatalkan' : o.status === 'pending' && o.payment_method ? 'Menunggu Verifikasi' : statusLabel[o.status]}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">

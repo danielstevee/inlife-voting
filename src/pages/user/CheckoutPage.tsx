@@ -2,7 +2,7 @@ import { Banknote, CheckCircle2, Clock, Loader2, QrCode, Ticket, Upload, XCircle
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PageShell from '../../components/layout/PageShell'
-import { getOrderById, orderEventTitle, submitPayment, uploadPaymentProof } from '../../lib/api/orders'
+import { cancelOrder, getOrderById, orderEventTitle, submitPayment, uploadPaymentProof } from '../../lib/api/orders'
 import type { OrderRow, PaymentMethod } from '../../lib/api/orders'
 import { formatCurrency, formatDateTime } from '../../lib/format'
 
@@ -19,6 +19,7 @@ export default function CheckoutPage() {
   const [method, setMethod] = useState<PaymentMethod>('tunai')
   const [proof, setProof] = useState<File | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [payError, setPayError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -61,7 +62,23 @@ export default function CheckoutPage() {
     }
   }
 
+  async function onCancelOrder() {
+    if (!order || cancelling) return
+    if (!window.confirm('Batalkan pesanan ini? Stok akan dikembalikan.')) return
+    setCancelling(true)
+    setPayError(null)
+    try {
+      await cancelOrder(order.id)
+      await reload(order.id)
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : 'Gagal membatalkan pesanan')
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   const awaiting = order?.status === 'pending' && !!order.payment_method
+  const cancelled = order?.status === 'rejected' && order.reject_reason === 'Dibatalkan oleh pembeli'
 
   return (
     <PageShell title="Detail Pesanan" desc="Ringkasan pesanan dan pembayaran.">
@@ -114,11 +131,17 @@ export default function CheckoutPage() {
           )}
 
           {!submitting && order.status === 'rejected' && (
-            <div className="mb-5 flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-red-700">
+            <div className={`mb-5 flex items-start gap-3 rounded-2xl p-4 ${cancelled ? 'bg-slate-100 text-slate-700' : 'bg-red-50 text-red-700'}`}>
               <XCircle size={22} className="mt-0.5 shrink-0" />
               <div>
-                <p className="font-bold">Pesanan ditolak</p>
-                <p className="text-sm">{order.reject_reason ? `Alasan: ${order.reject_reason}` : 'Silakan buat pesanan baru untuk mencoba lagi.'}</p>
+                <p className="font-bold">{cancelled ? 'Pesanan dibatalkan' : 'Pesanan ditolak'}</p>
+                <p className="text-sm">
+                  {cancelled
+                    ? 'Stok sudah dikembalikan. Silakan buat pesanan baru bila berubah pikiran.'
+                    : order.reject_reason
+                      ? `Alasan: ${order.reject_reason}`
+                      : 'Silakan buat pesanan baru untuk mencoba lagi.'}
+                </p>
               </div>
             </div>
           )}
@@ -147,7 +170,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between">
               <dt className="text-slate-500">Status</dt>
               <dd className="font-semibold text-primary-900">
-                {order.status === 'paid' ? 'Lunas' : order.status === 'rejected' ? 'Ditolak' : awaiting ? 'Menunggu Verifikasi' : 'Belum dibayar'}
+                {order.status === 'paid' ? 'Lunas' : order.status === 'rejected' ? (cancelled ? 'Dibatalkan' : 'Ditolak') : awaiting ? 'Menunggu Verifikasi' : 'Belum dibayar'}
               </dd>
             </div>
             {order.payment_method && (
@@ -220,6 +243,14 @@ export default function CheckoutPage() {
 
               <button onClick={onSubmitPayment} disabled={submitting} className="btn-primary mt-3 w-full text-sm disabled:opacity-60">
                 <Banknote size={16} /> Kirim Pembayaran
+              </button>
+              <button
+                type="button"
+                onClick={onCancelOrder}
+                disabled={cancelling}
+                className="mt-2 w-full rounded-full border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+              >
+                {cancelling ? 'Membatalkan...' : 'Batalkan Pesanan'}
               </button>
             </div>
           )}

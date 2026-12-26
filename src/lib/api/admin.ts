@@ -125,6 +125,7 @@ export type EventDayInput = {
   label: string
   date: string
   price: number
+  stock: number | null
 }
 
 export async function createEventDay(input: EventDayInput): Promise<void> {
@@ -187,6 +188,7 @@ export type QuotaProductInput = {
   name: string
   price: number
   quota_amount: number
+  stock: number | null
   is_active: boolean
 }
 

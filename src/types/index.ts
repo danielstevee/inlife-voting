@@ -33,6 +33,7 @@ export type EventDay = {
   label: string
   date: string
   price: number
+  stock?: number | null
 }
 
 export type EventItem = {
@@ -51,4 +52,5 @@ export type QuotaProduct = {
   price: number
   quota_amount: number
   is_active?: boolean
+  stock?: number | null
 }

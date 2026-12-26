@@ -166,6 +166,11 @@ export async function rejectOrder(orderId: string, reason: string): Promise<void
   if (error) throw new Error(error.message)
 }
 
+export async function cancelOrder(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('cancel_order', { p_order_id: orderId })
+  if (error) throw new Error(error.message)
+}
+
 export function orderEventTitle(order: OrderRow): string {
   const rel = order.events
   const title = Array.isArray(rel) ? rel[0]?.title : rel?.title

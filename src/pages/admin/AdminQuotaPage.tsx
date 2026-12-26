@@ -12,6 +12,7 @@ type QuotaForm = {
  name: string
  price: string
  quota_amount: string
+ stock: string
  is_active: boolean
 }
 
@@ -39,7 +40,7 @@ export default function AdminQuotaPage() {
  }, [load])
 
  function openCreate() {
- setForm({ id: '', name: '', price: '', quota_amount: '', is_active: true })
+ setForm({ id: '', name: '', price: '', quota_amount: '', stock: '50', is_active: true })
  setEditingId(null)
  setFormError(null)
  }
@@ -50,6 +51,7 @@ export default function AdminQuotaPage() {
  name: product.name,
  price: String(product.price),
  quota_amount: String(product.quota_amount),
+ stock: product.stock == null ? '' : String(product.stock),
  is_active: product.is_active ?? true,
  })
  setEditingId(product.id)
@@ -61,6 +63,7 @@ export default function AdminQuotaPage() {
  setFormError(null)
  const price = Number(form.price)
  const amount = Number(form.quota_amount)
+ const stock = form.stock.trim() === '' ? null : Number(form.stock)
  if (!form.id.trim() || !form.name.trim()) {
  setFormError('ID dan nama wajib diisi.')
  return
@@ -73,12 +76,16 @@ export default function AdminQuotaPage() {
  setFormError('Jumlah kuota minimal 1.')
  return
  }
+ if (stock !== null && (!Number.isInteger(stock) || stock < 0)) {
+ setFormError('Stok harus bilangan bulat ≥ 0 atau kosongkan untuk tanpa batas.')
+ return
+ }
  setSaving(true)
  try {
  if (editingId) {
- await updateQuotaProduct(editingId, { name: form.name.trim(), price, quota_amount: amount, is_active: form.is_active })
+ await updateQuotaProduct(editingId, { name: form.name.trim(), price, quota_amount: amount, stock, is_active: form.is_active })
  } else {
- await createQuotaProduct({ id: form.id.trim(), name: form.name.trim(), price, quota_amount: amount, is_active: form.is_active })
+ await createQuotaProduct({ id: form.id.trim(), name: form.name.trim(), price, quota_amount: amount, stock, is_active: form.is_active })
  }
  await load()
  setForm(null)
@@ -121,13 +128,14 @@ export default function AdminQuotaPage() {
  <p className="py-16 text-center text-sm text-slate-500">Belum ada paket kuota.</p>
  ) : (
  <div className="overflow-x-auto">
- <table className="w-full min-w-[560px] text-left text-sm">
+ <table className="w-full min-w-[680px] text-left text-sm">
  <thead>
  <tr className="border-b border-primary-100 text-xs uppercase tracking-wide text-slate-500">
  <th className="px-5 py-3 font-semibold">ID</th>
  <th className="px-5 py-3 font-semibold">Nama</th>
  <th className="px-5 py-3 font-semibold">Harga</th>
  <th className="px-5 py-3 font-semibold">Kuota</th>
+ <th className="px-5 py-3 font-semibold">Stok</th>
  <th className="px-5 py-3 font-semibold">Status</th>
  <th className="px-5 py-3 text-right font-semibold">Aksi</th>
  </tr>
@@ -139,6 +147,7 @@ export default function AdminQuotaPage() {
  <td className="px-5 py-3 text-primary-900">{product.name}</td>
  <td className="px-5 py-3 font-semibold text-orange-500">{formatCurrency(product.price)}</td>
  <td className="px-5 py-3 text-slate-600">{product.quota_amount} suara</td>
+ <td className="px-5 py-3 text-slate-600">{product.stock == null ? 'Tanpa batas' : product.stock}</td>
  <td className="px-5 py-3">
  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${product.is_active === false ? 'bg-slate-100 text-slate-500' : 'bg-green-50 text-green-700'}`}>
  {product.is_active === false ? 'Nonaktif' : 'Aktif'}
@@ -188,6 +197,10 @@ export default function AdminQuotaPage() {
  <label className="mb-1 block text-xs font-semibold text-primary-900">Jumlah Suara</label>
  <input type="number" min={1} value={form.quota_amount} onChange={(e) => setForm({ ...form, quota_amount: e.target.value })} className={inputClass} />
  </div>
+ </div>
+ <div>
+ <label className="mb-1 block text-xs font-semibold text-primary-900">Stok (kosongkan = tanpa batas)</label>
+ <input type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Tanpa batas" className={inputClass} />
  </div>
  <label className="flex items-center gap-2 text-sm font-semibold text-primary-900">
  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4 rounded border-primary-200" />

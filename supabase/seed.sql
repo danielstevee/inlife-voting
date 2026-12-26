@@ -9,14 +9,14 @@ insert into public.events (id, slug, title, location, image, description) values
   ('e3', 'futsal', 'Futsal League antar Fakultas', 'Malang, Jawa Timur', 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80', 'Liga futsal seru antar fakultas. Tentukan tim dan pemain terbaik musim ini.')
 on conflict (id) do nothing;
 
-insert into public.event_days (id, event_id, label, date, price) values
-  ('e1d1', 'e1', 'Hari 1 - Penyisihan', '1 Nov 2026', 25000),
-  ('e1d2', 'e1', 'Hari 2 - Semifinal', '2 Nov 2026', 25000),
-  ('e1d3', 'e1', 'Hari 3 - Final', '3 Nov 2026', 35000),
-  ('e2d1', 'e2', 'Hari 1 - Grup Stage', '8 Nov 2026', 20000),
-  ('e2d2', 'e2', 'Hari 2 - Grand Final', '9 Nov 2026', 30000),
-  ('e3d1', 'e3', 'Hari 1 - Fase Grup', '15 Nov 2026', 20000),
-  ('e3d2', 'e3', 'Hari 2 - Semifinal & Final', '16 Nov 2026', 30000)
+insert into public.event_days (id, event_id, label, date, price, stock) values
+  ('e1d1', 'e1', 'Hari 1 - Penyisihan', '1 Nov 2026', 25000, 50),
+  ('e1d2', 'e1', 'Hari 2 - Semifinal', '2 Nov 2026', 25000, 50),
+  ('e1d3', 'e1', 'Hari 3 - Final', '3 Nov 2026', 35000, 50),
+  ('e2d1', 'e2', 'Hari 1 - Grup Stage', '8 Nov 2026', 20000, 50),
+  ('e2d2', 'e2', 'Hari 2 - Grand Final', '9 Nov 2026', 30000, 50),
+  ('e3d1', 'e3', 'Hari 1 - Fase Grup', '15 Nov 2026', 20000, 50),
+  ('e3d2', 'e3', 'Hari 2 - Semifinal & Final', '16 Nov 2026', 30000, 50)
 on conflict (id) do nothing;
 
 insert into public.candidates (id, event_id, category, name, team, image, votes) values
@@ -37,10 +37,10 @@ insert into public.candidates (id, event_id, category, name, team, image, votes)
   ('e3p2', 'e3', 'peserta', 'Bayu Saputra', 'Bintang FC', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80', 505)
 on conflict (id) do nothing;
 
-insert into public.quota_products (id, name, price, quota_amount) values
-  ('q5', 'Paket Kuota 5', 25000, 5),
-  ('q10', 'Paket Kuota 10', 45000, 10),
-  ('q25', 'Paket Kuota 25', 100000, 25)
+insert into public.quota_products (id, name, price, quota_amount, stock) values
+  ('q5', 'Paket Kuota 5', 25000, 5, 50),
+  ('q10', 'Paket Kuota 10', 45000, 10, 50),
+  ('q25', 'Paket Kuota 25', 100000, 25, 50)
 on conflict (id) do nothing;
 
 -- ============================================================
