@@ -1,4 +1,4 @@
-import { MessageCircle, Ticket, Vote } from 'lucide-react'
+import { MessageCircle, QrCode, Ticket, Vote } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageShell from '../../components/layout/PageShell'
@@ -103,7 +103,14 @@ export default function OrdersPage() {
                     </p>
                   </div>
                 </div>
-                <span className="font-extrabold text-primary-800">{formatCurrency(o.total_price)}</span>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="font-extrabold text-primary-800">{formatCurrency(o.total_price)}</span>
+                  {o.status === 'paid' && o.kind === 'ticket' && o.days.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary-700">
+                      <QrCode size={12} /> E-Tiket QR
+                    </span>
+                  )}
+                </div>
               </Link>
             )
           })}

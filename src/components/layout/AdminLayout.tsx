@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   LogOut,
   ReceiptText,
+  ScanLine,
   Ticket,
   Trophy,
   Users,
@@ -15,6 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 const menu = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/pesanan', label: 'Pesanan', icon: ReceiptText },
+  { to: '/admin/scan', label: 'Scan Tiket', icon: ScanLine },
   { to: '/admin/event', label: 'Event & Hari', icon: CalendarDays },
   { to: '/admin/kandidat', label: 'Kandidat', icon: Trophy },
   { to: '/admin/kuota', label: 'Paket Kuota', icon: Wallet },

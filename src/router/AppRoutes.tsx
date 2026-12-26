@@ -7,6 +7,7 @@ import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 import AdminEventsPage from '../pages/admin/AdminEventsPage'
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage'
 import AdminQuotaPage from '../pages/admin/AdminQuotaPage'
+import AdminScanPage from '../pages/admin/AdminScanPage'
 import AdminUsersPage from '../pages/admin/AdminUsersPage'
 import CheckoutPage from '../pages/user/CheckoutPage'
 import DashboardPage from '../pages/user/DashboardPage'
@@ -37,6 +38,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="pesanan" element={<AdminOrdersPage />} />
+        <Route path="scan" element={<AdminScanPage />} />
         <Route path="event" element={<AdminEventsPage />} />
         <Route path="kandidat" element={<AdminCandidatesPage />} />
         <Route path="kuota" element={<AdminQuotaPage />} />

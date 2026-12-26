@@ -1,7 +1,9 @@
-import { Banknote, CheckCircle2, Clock, Loader2, QrCode, Ticket, Upload, XCircle } from 'lucide-react'
+import { Banknote, CheckCircle2, Clock, Loader2, QrCode, ShieldCheck, Ticket, Upload, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PageShell from '../../components/layout/PageShell'
+import ETicketCard from '../../components/ticket/ETicketCard'
+import { useAuth } from '../../context/AuthContext'
 import { cancelOrder, getOrderById, orderEventTitle, submitPayment, uploadPaymentProof } from '../../lib/api/orders'
 import type { OrderRow, PaymentMethod } from '../../lib/api/orders'
 import { formatCurrency, formatDateTime } from '../../lib/format'
@@ -13,6 +15,7 @@ const methodLabel: Record<PaymentMethod, string> = {
 
 export default function CheckoutPage() {
   const { orderId } = useParams()
+  const { profile } = useAuth()
   const [order, setOrder] = useState<OrderRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -194,6 +197,30 @@ export default function CheckoutPage() {
               <dd className="font-extrabold text-orange-500">{formatCurrency(order.total_price)}</dd>
             </div>
           </dl>
+
+          {!submitting && order.status === 'paid' && order.kind === 'ticket' && order.days.length > 0 && (
+            <div className="mt-6 border-t border-primary-100 pt-5">
+              <div className="mb-3 flex items-start gap-3 rounded-2xl bg-primary-50 p-4 text-primary-800">
+                <ShieldCheck size={22} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-bold">E-Tiket kamu sudah siap</p>
+                  <p className="text-sm">
+                    Tunjukkan QR tiket ini ke pemantau tiket di lokasi pada hari H. Satu QR berlaku untuk satu hari.
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {order.days.map((ticket) => (
+                  <ETicketCard
+                    key={ticket.event_day_id}
+                    ticket={ticket}
+                    eventTitle={orderEventTitle(order)}
+                    buyerName={profile?.full_name ?? '-'}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           {!submitting && order.status === 'pending' && !awaiting && (
             <div className="mt-5">
