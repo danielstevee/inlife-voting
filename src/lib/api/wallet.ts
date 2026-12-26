@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from '../supabase'
+import { supabase } from '../supabase'
 
 export type EventCategory = 'tim' | 'peserta'
 
@@ -14,30 +14,43 @@ export type MyBalances = {
   events: EventBalance[]
 }
 
-export async function getMyBalances(userId: string): Promise<MyBalances> {
-  if (!isSupabaseConfigured) return { global: 0, events: [] }
+type BalanceRow = {
+  event_id: string
+  category: EventCategory
+  balance: number
+  events: { title: string } | { title: string }[] | null
+}
 
-  const [{ data: wallet }, { data: eventWallets }] = await Promise.all([
-    supabase.from('wallets').select('balance').eq('user_id', userId).maybeSingle(),
-    supabase.from('event_wallets').select('event_id, category, balance, events(title)').eq('user_id', userId),
+export async function getMyBalances(userId: string): Promise<MyBalances> {
+  const [walletRes, balancesRes] = await Promise.all([
+    supabase.from('wallets').select('global').eq('user_id', userId).maybeSingle(),
+    supabase
+      .from('wallet_event_balances')
+      .select('event_id, category, balance, events(title)')
+      .eq('user_id', userId)
+      .gt('balance', 0),
   ])
 
-  const events: EventBalance[] = (eventWallets ?? [])
-    .filter((row) => row.balance > 0)
-    .map((row) => {
-      const rel = row.events as { title?: string } | { title?: string }[] | null
-      const title = Array.isArray(rel) ? rel[0]?.title : rel?.title
-      return {
-        event_id: row.event_id as string,
-        event_title: title ?? 'Event',
-        category: (row.category as EventCategory) ?? 'tim',
-        balance: row.balance as number,
-      }
-    })
+  if (walletRes.error) throw new Error(walletRes.error.message)
+  if (balancesRes.error) throw new Error(balancesRes.error.message)
 
-  return { global: (wallet?.balance as number | undefined) ?? 0, events }
+  const events: EventBalance[] = ((balancesRes.data ?? []) as unknown as BalanceRow[]).map((row) => {
+    const rel = row.events
+    const title = Array.isArray(rel) ? rel[0]?.title : rel?.title
+    return {
+      event_id: row.event_id,
+      event_title: title ?? 'Event',
+      category: row.category,
+      balance: row.balance,
+    }
+  })
+
+  return {
+    global: walletRes.data?.global ?? 0,
+    events,
+  }
 }
 
 export function eventBalanceFor(balances: MyBalances, eventId: string, category: EventCategory): number {
-  return balances.events.find((e) => e.event_id === eventId && e.category === category)?.balance ?? 0
+  return balances.events.find((item) => item.event_id === eventId && item.category === category)?.balance ?? 0
 }

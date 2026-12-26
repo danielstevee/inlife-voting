@@ -1,13 +1,16 @@
-import type { Session, User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { fetchProfile, signIn as apiSignIn, signOut as apiSignOut, signUp as apiSignUp } from '../lib/api/auth'
 import type { Profile, RegisterPayload } from '../lib/api/auth'
-import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
+
+type DummyUser = {
+  id: string
+  email: string
+}
 
 type AuthContextValue = {
-  session: Session | null
-  user: User | null
+  user: DummyUser | null
   profile: Profile | null
   loading: boolean
   configured: boolean
@@ -20,15 +23,14 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
+  const [user, setUser] = useState<DummyUser | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
-  const user = session?.user ?? null
+  const [loading, setLoading] = useState(true)
 
   const loadProfile = useCallback(async (userId: string) => {
     try {
-      const p = await fetchProfile(userId)
-      setProfile(p)
+      const next = await fetchProfile(userId)
+      setProfile(next)
     } catch {
       setProfile(null)
     }
@@ -39,34 +41,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, loadProfile])
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
     let active = true
-    supabase.auth.getSession().then(({ data }) => {
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      const sessionUser = data.session?.user
       if (!active) return
-      setSession(data.session)
-      if (data.session?.user) {
-        loadProfile(data.session.user.id).finally(() => setLoading(false))
-      } else {
+      if (!sessionUser) {
         setLoading(false)
+        return
       }
+      setUser({ id: sessionUser.id, email: sessionUser.email ?? '' })
+      await loadProfile(sessionUser.id)
+      if (active) setLoading(false)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
-      if (nextSession?.user) {
-        loadProfile(nextSession.user.id)
-      } else {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const sessionUser = session?.user
+      if (!sessionUser) {
+        setUser(null)
         setProfile(null)
+        return
       }
+      setUser({ id: sessionUser.id, email: sessionUser.email ?? '' })
+      setTimeout(() => {
+        void loadProfile(sessionUser.id)
+      }, 0)
     })
 
     return () => {
       active = false
-      sub.subscription.unsubscribe()
+      listener.subscription.unsubscribe()
     }
   }, [loadProfile])
 
@@ -74,8 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       await apiSignIn(email, password)
       const { data } = await supabase.auth.getSession()
-      setSession(data.session)
-      if (data.session?.user) await loadProfile(data.session.user.id)
+      const sessionUser = data.session?.user
+      if (!sessionUser) return
+      setUser({ id: sessionUser.id, email: sessionUser.email ?? '' })
+      await loadProfile(sessionUser.id)
     },
     [loadProfile],
   )
@@ -84,26 +90,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: RegisterPayload) => {
       await apiSignUp(payload)
       const { data } = await supabase.auth.getSession()
-      setSession(data.session)
-      if (data.session?.user) await loadProfile(data.session.user.id)
-      return { hasSession: Boolean(data.session) }
+      const sessionUser = data.session?.user
+      if (!sessionUser) return { hasSession: false }
+      setUser({ id: sessionUser.id, email: sessionUser.email ?? '' })
+      await loadProfile(sessionUser.id)
+      return { hasSession: true }
     },
     [loadProfile],
   )
 
+  const signOut = useCallback(async () => {
+    await apiSignOut()
+    setUser(null)
+    setProfile(null)
+  }, [])
+
   const value = useMemo<AuthContextValue>(
     () => ({
-      session,
       user,
       profile,
       loading,
-      configured: isSupabaseConfigured,
+      configured: true,
       signIn,
       signUp,
-      signOut: apiSignOut,
+      signOut,
       refreshProfile,
     }),
-    [session, user, profile, loading, signIn, signUp, refreshProfile],
+    [user, profile, loading, signIn, signUp, signOut, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,17 +1,15 @@
-import { Menu, Ticket, X } from 'lucide-react'
-import { useState } from 'react'
+import { Ticket } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 const nav = [
   { to: '/', label: 'Beranda' },
   { to: '/event', label: 'Event' },
-  { to: '/kandidat', label: 'Kandidat' },
-  { to: '/leaderboard', label: 'Leaderboard' },
+  { to: '/kuota', label: 'Kuota' },
+  { to: '/pesanan', label: 'Pesanan Saya' },
 ]
 
 export default function Navbar() {
-  const [open, setOpen] = useState(false)
   const { user, profile, signOut, loading } = useAuth()
 
   return (
@@ -23,7 +21,7 @@ export default function Navbar() {
           </span>
           <span className="text-xl tracking-tight">Vote<span className="text-orange-500">Arena</span></span>
         </Link>
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-5 md:flex lg:gap-7">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `text-sm font-semibold transition ${isActive ? 'text-primary-700' : 'text-slate-600 hover:text-primary-700'}`}>
               {n.label}
@@ -33,6 +31,9 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {loading ? null : user ? (
             <>
+              {profile?.role === 'admin' && (
+                <Link to="/admin/dashboard" className="btn-outline !px-5 !py-2.5 text-sm">Admin</Link>
+              )}
               <Link to="/dashboard" className="max-w-[160px] truncate text-sm font-semibold text-primary-800 hover:text-primary-600">
                 {profile?.full_name || user.email}
               </Link>
@@ -45,32 +46,10 @@ export default function Navbar() {
             </>
           )}
         </div>
-        <button className="md:hidden text-primary-800" onClick={() => setOpen((v) => !v)} aria-label="menu">
-          {open ? <X /> : <Menu />}
-        </button>
+        {!loading && !user && (
+          <Link to="/login" className="btn-primary !px-4 !py-2 text-sm md:hidden">Masuk</Link>
+        )}
       </div>
-      {open && (
-        <div className="border-t border-primary-100 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
-            {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => `font-semibold ${isActive ? 'text-primary-700' : 'text-slate-600'}`}>
-                {n.label}
-              </NavLink>
-            ))}
-            {user ? (
-              <>
-                <Link to="/dashboard" onClick={() => setOpen(false)} className="font-semibold text-primary-800">{profile?.full_name || user.email}</Link>
-                <button onClick={() => { setOpen(false); signOut() }} className="btn-outline !py-2.5 text-sm">Keluar</button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" onClick={() => setOpen(false)} className="btn-outline !py-2.5 text-sm">Masuk</Link>
-                <Link to="/register" onClick={() => setOpen(false)} className="btn-primary !py-2.5 text-sm">Daftar</Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
     </header>
   )
 }

@@ -1,9 +1,21 @@
+export type VoteMessage = {
+  id: number
+  candidate_id: string
+  user_id: string
+  display_name: string | null
+  is_anonymous: boolean
+  message: string
+  created_at: string
+}
+
 export type EventCategory = 'tim' | 'peserta'
 
 export const CATEGORY_LABEL: Record<EventCategory, string> = {
   tim: 'Tim Terbaik',
   peserta: 'Peserta Terbaik',
 }
+
+export type Role = 'penonton' | 'peserta' | 'admin'
 
 export type Candidate = {
   id: string
@@ -31,4 +43,12 @@ export type EventItem = {
   image: string
   description: string
   days: EventDay[]
+}
+
+export type QuotaProduct = {
+  id: string
+  name: string
+  price: number
+  quota_amount: number
+  is_active?: boolean
 }

@@ -31,10 +31,7 @@ export default {
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
       },
-      boxShadow: {
-        glow: '0 0 40px rgba(109, 40, 217, 0.35)',
-        card: '0 10px 30px rgba(46, 16, 101, 0.08)',
-      },
+
     },
   },
   plugins: [],

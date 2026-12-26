@@ -17,8 +17,8 @@ export default function Footer() {
           <div className="flex flex-col gap-2 text-sm text-primary-200/80">
             <Link to="/" className="hover:text-white">Beranda</Link>
             <Link to="/event" className="hover:text-white">Event</Link>
-            <Link to="/kandidat" className="hover:text-white">Kandidat</Link>
-            <Link to="/leaderboard" className="hover:text-white">Leaderboard</Link>
+            <Link to="/kuota" className="hover:text-white">Kuota</Link>
+            <Link to="/pesanan" className="hover:text-white">Pesanan Saya</Link>
           </div>
         </div>
         <div>

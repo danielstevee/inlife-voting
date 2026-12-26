@@ -1,87 +1,102 @@
-import type { Candidate, EventItem } from '../../types'
-import { candidates as mockCandidates, events as mockEvents } from '../mock'
-import { formatDate } from '../format'
-import { isSupabaseConfigured, supabase } from '../supabase'
+import type { Candidate, EventItem, QuotaProduct } from '../../types'
+import { supabase } from '../supabase'
 
-type DbDay = {
+type EventDayRow = {
   id: string
-  day_number: number
-  date: string | null
+  label: string
+  date: string
   price: number
 }
 
-type DbEvent = {
+type EventRow = {
   id: string
-  title: string
   slug: string
-  description: string | null
-  poster_url: string | null
-  location: string | null
-  event_days: DbDay[]
+  title: string
+  location: string
+  image: string
+  description: string
+  event_days: EventDayRow[] | null
 }
 
-type DbCandidate = {
+type CandidateRow = {
   id: string
   event_id: string
   category: 'tim' | 'peserta'
   name: string
-  photo_url: string | null
+  team: string | null
+  image: string
   bio: string | null
-  vote_count: number
+  votes: number
 }
 
-function mapEvent(row: DbEvent): EventItem {
-  const days = [...(row.event_days ?? [])]
-    .sort((a, b) => a.day_number - b.day_number)
-    .map((d) => ({
-      id: d.id,
-      label: `Hari ${d.day_number}`,
-      date: formatDate(d.date),
-      price: d.price,
-    }))
+type QuotaProductRow = {
+  id: string
+  name: string
+  price: number
+  quota_amount: number
+  is_active: boolean
+}
 
+function mapEvent(row: EventRow): EventItem {
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    location: row.location ?? '',
-    image: row.poster_url ?? '',
-    description: row.description ?? '',
-    days,
+    location: row.location,
+    image: row.image,
+    description: row.description,
+    days: [...(row.event_days ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
   }
 }
 
-function mapCandidate(row: DbCandidate): Candidate {
+function mapCandidate(row: CandidateRow): Candidate {
   return {
     id: row.id,
     eventId: row.event_id,
     category: row.category,
     name: row.name,
-    team: row.bio || undefined,
-    image: row.photo_url ?? '',
-    votes: row.vote_count,
+    team: row.team ?? undefined,
+    image: row.image,
     bio: row.bio ?? undefined,
+    votes: row.votes,
   }
 }
 
-export async function fetchEvents(): Promise<EventItem[]> {
-  if (!isSupabaseConfigured) return mockEvents
-  const { data, error } = await supabase
+export async function fetchEvents(includeInactive = false): Promise<EventItem[]> {
+  let query = supabase
     .from('events')
-    .select('id,title,slug,description,poster_url,location,event_days(id,day_number,date,price)')
-    .eq('is_active', true)
-    .order('title')
+    .select('id, slug, title, location, image, description, event_days(id, label, date, price)')
+    .order('created_at', { ascending: true })
+
+  if (!includeInactive) query = query.eq('is_active', true)
+
+  const { data, error } = await query
   if (error) throw new Error(error.message)
-  return (data as DbEvent[]).map(mapEvent)
+  return ((data ?? []) as unknown as EventRow[]).map(mapEvent)
 }
 
-export async function fetchCandidates(): Promise<Candidate[]> {
-  if (!isSupabaseConfigured) return mockCandidates
-  const { data, error } = await supabase
-    .from('candidates')
-    .select('id,event_id,category,name,photo_url,bio,vote_count')
-    .eq('is_active', true)
-    .order('vote_count', { ascending: false })
+export async function fetchCandidates(includeInactive = false): Promise<Candidate[]> {
+  const columns = includeInactive
+    ? 'id, event_id, category, name, team, image, bio, votes'
+    : 'id, event_id, category, name, team, image, bio, votes, events!inner(is_active)'
+
+  let query = supabase.from('candidates').select(columns).order('created_at', { ascending: true })
+  if (!includeInactive) query = query.eq('events.is_active', true)
+
+  const { data, error } = await query
   if (error) throw new Error(error.message)
-  return (data as DbCandidate[]).map(mapCandidate)
+  return ((data ?? []) as unknown as CandidateRow[]).map(mapCandidate)
+}
+
+export async function fetchQuotaProducts(includeInactive = false): Promise<QuotaProduct[]> {
+  let query = supabase
+    .from('quota_products')
+    .select('id, name, price, quota_amount, is_active')
+    .order('price', { ascending: true })
+
+  if (!includeInactive) query = query.eq('is_active', true)
+
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  return (data ?? []) as QuotaProductRow[]
 }

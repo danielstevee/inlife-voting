@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Candidate, EventItem } from '../types'
 import { fetchCandidates, fetchEvents } from '../lib/api/content'
-import { candidates as mockCandidates, events as mockEvents } from '../lib/mock'
 
 type ContentState = {
   events: EventItem[]
   candidates: Candidate[]
   loading: boolean
-  usingMock: boolean
   error: string | null
   reload: () => void
 }
@@ -16,11 +14,10 @@ export function useContent(): ContentState {
   const [events, setEvents] = useState<EventItem[]>([])
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [loading, setLoading] = useState(true)
-  const [usingMock, setUsingMock] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
 
-  const reload = useCallback(() => setTick((t) => t + 1), [])
+  const reload = useCallback(() => setTick((value) => value + 1), [])
 
   useEffect(() => {
     let active = true
@@ -28,17 +25,13 @@ export function useContent(): ContentState {
     setError(null)
 
     Promise.all([fetchEvents(), fetchCandidates()])
-      .then(([ev, cand]) => {
+      .then(([nextEvents, nextCandidates]) => {
         if (!active) return
-        setEvents(ev)
-        setCandidates(cand)
-        setUsingMock(false)
+        setEvents(nextEvents)
+        setCandidates(nextCandidates)
       })
       .catch((err: unknown) => {
         if (!active) return
-        setEvents(mockEvents)
-        setCandidates(mockCandidates)
-        setUsingMock(true)
         setError(err instanceof Error ? err.message : 'Gagal memuat data')
       })
       .finally(() => {
@@ -50,5 +43,5 @@ export function useContent(): ContentState {
     }
   }, [tick])
 
-  return { events, candidates, loading, usingMock, error, reload }
+  return { events, candidates, loading, error, reload }
 }

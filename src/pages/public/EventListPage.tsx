@@ -7,7 +7,7 @@ import { useContent } from '../../hooks/useContent'
 
 export default function EventListPage() {
   const [query, setQuery] = useState('')
-  const { events, loading, usingMock } = useContent()
+  const { events, loading } = useContent()
   const q = query.trim().toLowerCase()
   const shown = events.filter((e) => !q || e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q) || e.description.toLowerCase().includes(q))
 
@@ -21,7 +21,6 @@ export default function EventListPage() {
         <div className="mt-3">
           <SearchInput value={query} onChange={setQuery} placeholder="Cari event (nama atau lokasi)..." />
         </div>
-        {usingMock && <p className="mt-2 text-xs text-orange-600">Menampilkan data contoh (Supabase tidak tersedia).</p>}
       </div>
 
       {loading ? (
@@ -31,7 +30,7 @@ export default function EventListPage() {
       ) : shown.length > 0 ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {shown.map((e) => (
-            <article key={e.id} className="flex flex-col overflow-hidden rounded-3xl border border-primary-100 bg-white shadow-card">
+            <article key={e.id} className="flex flex-col overflow-hidden rounded-3xl border border-primary-100 bg-white">
               <img src={e.image} alt={e.title} className="h-48 w-full object-cover" />
               <div className="flex flex-1 flex-col p-6">
                 <h2 className="text-xl font-bold text-primary-900">{e.title}</h2>
